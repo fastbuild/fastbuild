@@ -262,14 +262,14 @@ const AString & VSProjectGenerator::GenerateVCXProj( const AString & projectFile
                 }
             }
 
-            if( config.m_Keyword == "Linux" )
+            if ( config.m_Keyword == "Linux" )
             {
-                if( config.m_RemoteRootDir.IsEmpty() == false )
+                if ( config.m_RemoteRootDir.IsEmpty() == false )
                 {
                     WritePGItem( "RemoteRootDir", config.m_RemoteRootDir );
                 }
 
-                if( config.m_RemoteProjectRelDir.IsEmpty() == false )
+                if ( config.m_RemoteProjectRelDir.IsEmpty() == false )
                 {
                     WritePGItem( "RemoteProjectRelDir", config.m_RemoteProjectRelDir );
                 }
@@ -317,26 +317,13 @@ const AString & VSProjectGenerator::GenerateVCXProj( const AString & projectFile
                 WritePGItem( "BuildCommandLine", config.m_ProjectBuildCommand );
                 WritePGItem( "ReBuildCommandLine", config.m_ProjectRebuildCommand );
                 WritePGItem( "CleanCommandLine", config.m_ProjectCleanCommand );
-
                 WritePGItem( "RemoteBuildCommandLine", config.m_RemoteBuildCommandLine );
                 WritePGItem( "RemoteReBuildCommandLine", config.m_RemoteReBuildCommandLine );
                 WritePGItem( "RemoteCleanCommandLine", config.m_RemoteCleanCommandLine );
-                WritePGItem( "RemoteBuildOutputs",  config.m_RemoteBuildOutputs ); 
-
-                if( config.m_RemoteDebuggingMode.IsEmpty() == false )
-                {
-                    WritePGItem( "RemoteDebuggingMode", config.m_RemoteDebuggingMode );
-                }
-
-                if( config.m_RemoteGDBPath.IsEmpty() == false )
-                {
-                    WritePGItem( "RemoteGDBPath", config.m_RemoteGDBPath );
-                }
-
-                if( config.m_MIMode.IsEmpty() == false )
-                {
-                    WritePGItem( "MIMode", config.m_MIMode );
-                }
+                WritePGItem( "RemoteBuildOutputs", config.m_RemoteBuildOutputs );
+                WritePGItem( "RemoteDebuggingMode", config.m_RemoteDebuggingMode );
+                WritePGItem( "RemoteGDBPath", config.m_RemoteGDBPath );
+                WritePGItem( "MIMode", config.m_MIMode );
             }
             else
             {
@@ -448,7 +435,7 @@ const AString & VSProjectGenerator::GenerateVCXProj( const AString & projectFile
             WritePGItem( "RemoteDebuggerCommand", config.m_RemoteDebuggerCommand );
             WritePGItem( "RemoteDebuggerCommandArguments", config.m_RemoteDebuggerCommandArguments );
             WritePGItem( "RemoteDebuggerWorkingDirectory", config.m_RemoteDebuggerWorkingDirectory );
-            WritePGItem( "LocalRemoteCopySources", config.m_LocalRemoteCopySources ? AString("true") : AString("false") );
+            WritePGItem( "LocalRemoteCopySources", config.m_LocalRemoteCopySources ? AString( "true" ) : AString( "false" ) );
             Write( "  </PropertyGroup>\n" );
         }
     }
