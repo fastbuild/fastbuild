@@ -50,3 +50,16 @@ ObjectList( "ExtraInputs" )
     .CompilerOutputExtension    = ".out"
     .ExtraInputFiles            = { "Tools/FBuild/FBuildTest/Data/TestDistributed/ExtraInputs/extra.txt" }
 }
+
+// Distribution with extra input file accessed through the VFS overlay
+//------------------------------------------------------------------------------
+ObjectList( "ExtraInputsVFSOverlay" )
+{
+    .Compiler                       = "FakeCompiler"
+    .CompilerOptions                = '"%1" "%2" "Tools/FBuild/FBuildTest/Data/TestDistributed/ExtraInputs/extra.txt"'
+    .CompilerInputFiles             = { "Tools/FBuild/FBuildTest/Data/TestDistributed/ExtraInputs/input1.txt" }
+    .CompilerOutputPath             = "$Out$/Test/Distributed/ExtraInputs/VFSOverlay/"
+    .CompilerOutputExtension        = ".out"
+    .ExtraInputFiles                = { "Tools/FBuild/FBuildTest/Data/TestDistributed/ExtraInputs/extra.txt" }
+    .UseVFSOverlayForExtraInputs    = true
+}

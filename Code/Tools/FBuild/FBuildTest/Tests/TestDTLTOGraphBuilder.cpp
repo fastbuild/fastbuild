@@ -475,6 +475,11 @@ TEST_CASE( TestDTLTOGraphBuilder, ExtraInputFiles )
     TEST_ASSERT( extraInputs[ 0 ] == expectedIndex );
     TEST_ASSERT( extraInputs[ 1 ] == expectedImport );
 
+    // Check the VFS overlay flag for extra inputs
+    bool useVFSOverlayForExtraInputs = false;
+    TEST_ASSERT( ri->GetProperty( jobNode, "UseVFSOverlayForExtraInputs", &useVFSOverlayForExtraInputs ) );
+    TEST_ASSERT( useVFSOverlayForExtraInputs );
+
     // Check cache key input files
     StackArray<AString> cacheInputs;
     TEST_ASSERT( ri->GetProperty( jobNode, "CacheKeyInputFiles", &cacheInputs ) );

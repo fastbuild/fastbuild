@@ -485,8 +485,10 @@ TEST_CASE( TestDistributed, ExtraInputFiles )
 
     const char * const target1 = "../tmp/Test/Distributed/ExtraInputs/input1.out";
     const char * const target2 = "../tmp/Test/Distributed/ExtraInputs/input2.out";
+    const char * const targetOverlay = "../tmp/Test/Distributed/ExtraInputs/VFSOverlay/input1.out";
     EnsureFileDoesNotExist( target1 );
     EnsureFileDoesNotExist( target2 );
+    EnsureFileDoesNotExist( targetOverlay );
 
     // start a client to emulate the other end
     Server s( 1 );
@@ -505,6 +507,15 @@ TEST_CASE( TestDistributed, ExtraInputFiles )
     LoadFileContentsAsString( target2, output2 );
     TEST_ASSERT( output2.Find( "SECOND_PRIMARY_INPUT" ) );
     TEST_ASSERT( output2.Find( "EXTRA_INPUT" ) );
+
+    // the same inputs with the VFS overlay enabled
+    TEST_ASSERT( fBuild.Build( "ExtraInputsVFSOverlay" ) );
+
+    AString outputOverlay;
+    LoadFileContentsAsString( targetOverlay, outputOverlay );
+    TEST_ASSERT( outputOverlay.Find( "PRIMARY_INPUT" ) );
+    TEST_ASSERT( outputOverlay.Find( "EXTRA_INPUT" ) );
+    TEST_ASSERT( outputOverlay.Find( "directory-remap" ) );
 }
 
 //------------------------------------------------------------------------------

@@ -1,7 +1,10 @@
 //
 // A simple compiler that concatenates its inputs to output
 //
+// FakeCompiler.exe <input> <output> <extraInputFile> [-vfsoverlay <overlayFile>]
+//
 #include <stdio.h>
+#include <string.h>
 
 static bool AppendFile( FILE * dst, const char * fileName )
 {
@@ -32,7 +35,8 @@ static bool AppendFile( FILE * dst, const char * fileName )
 
 int main( int argc, char ** argv )
 {
-    if ( argc != 4 )
+    const bool hasVFSOverlay = ( argc == 6 ) && ( strcmp( argv[ 4 ], "-vfsoverlay" ) == 0 );
+    if ( ( argc != 4 ) && ( hasVFSOverlay == false ) )
     {
         fprintf( stderr, "Bad Args!\n" );
         return 1;
@@ -46,7 +50,8 @@ int main( int argc, char ** argv )
     }
 
     const bool ok = AppendFile( out, argv[ 1 ] ) &&
-                    AppendFile( out, argv[ 3 ] );
+                    AppendFile( out, argv[ 3 ] ) &&
+                    ( ( hasVFSOverlay == false ) || AppendFile( out, argv[ 5 ] ) );
     fclose( out );
     return ok ? 0 : 1;
 }
