@@ -20,7 +20,7 @@ runs:
         esac
         curl -fL "https://fastbuild.org/downloads/v${{ inputs.version }}/${FN}" -o "${FN}"
         if [[ "$RUNNER_OS" == "Windows" ]]; then
-          tar -xf "${FN}" -C ${FBUILD}
+          /c/Windows/System32/tar.exe -xf "${FN}" -C ${FBUILD}
         else
           unzip "${FN}" ${FBUILD}
         fi
