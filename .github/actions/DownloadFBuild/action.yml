@@ -19,6 +19,10 @@ runs:
           Windows) FN="FASTBuild-Windows-x64-v${{ inputs.version }}.zip" FBUILD=FBuild.exe ;;
         esac
         curl -fL "https://fastbuild.org/downloads/v${{ inputs.version }}/${FN}" -o "${FN}"
-        unzip "${FN}" ${FBUILD}
+        if [[ "$RUNNER_OS" == "Windows" ]]; then
+          tar -xf "${FN}" -C ${FBUILD}
+        else
+          unzip "${FN}" ${FBUILD}
+        fi
         chmod +x ${FBUILD}
         echo "FBUILD_PATH=${RUNNER_TEMP}/${FBUILD}" >> "${GITHUB_ENV}"
