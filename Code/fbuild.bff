@@ -20,7 +20,7 @@ Settings
 {
     #if __WINDOWS__
         #import TMP
-        .Environment    = { "PATH=$VS_PATH$;$WINDOWS_SDK_2019_PATH$",
+        .Environment    = { "PATH=$VS_PATH$;$WINDOWS_SDK_PATH$",
                             "TMP=$TMP$",
                             "SystemRoot=C:\Windows" }
     #endif

@@ -12,5 +12,7 @@
     Alias( 'ResourceCompiler' ) { .Targets = 'ResourceCompiler-Windows10' }
 #endif
 
+Print( 'Using Windows SDK $Windows10_SDKVersion$ from $Windows10_SDKBasePath$' )
+
 //------------------------------------------------------------------------------
 #endif

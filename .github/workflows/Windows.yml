@@ -33,11 +33,6 @@ jobs:
 
       - uses: ./.github/actions/DownloadFBuild
 
-      - name: Print embedded clang version from vs2019
-        if: matrix.os == 'windows-2019'
-        run: |
-          'C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\VC\Tools\LLVM\x64\bin\clang.exe' --version
-
       - name: Print embedded clang version from vs2022
         if: matrix.os == 'windows-2022'
         run: |

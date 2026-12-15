@@ -4,16 +4,11 @@
 
 // Select desired Visual Studio version
 //------------------------------------------------------------------------------
-//#define USING_VS2019
 #define USING_VS2022
 
 // Activate
 //------------------------------------------------------------------------------
 .VisualStudioSettings = []
-#if USING_VS2019
-    #include "VS2019.bff"
-    .VisualStudioSettings = .VisualStudioSettings_VS2019
-#endif
 #if USING_VS2022
     #include "VS2022.bff"
     .VisualStudioSettings = .VisualStudioSettings_VS2022
