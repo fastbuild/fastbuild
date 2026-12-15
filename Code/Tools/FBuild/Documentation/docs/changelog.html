@@ -26,6 +26,34 @@
 
 <h1>Changelog</h1>
 
+<div class='newsitemheader'>
+    v1.21&nbsp;<font color='#bbbbbb'>(15th-Dec-2026)</font>
+</div>
+<div class='newsitembody'>
+    <b>New</b>
+    <ul>
+        <li>User Functions can return values via "out" params (Thanks to kaloxcornflakes)</li>
+    </ul>
+    <b>Fixes</b>
+    <ul>
+        <li>[OSX] Fix -dist crash on macOS 27 due to increased stack size requirements</li>
+        <li>[OSX] File copies are performed with "unlink" to avoid signing issues</li>
+        <li>ObjectNode: PCH consumers use PCH's .alt.obj instead of their own (Thanks to poljak181)</li>
+        <li>Terminate process tree when test fails due to timeout (Thanks to dummyunit)</li>
+        <li>Fix -report output missing most data (Thanks to dummyunit)</li>
+        <li>[Linux] Fix incorrect core type detection with &gt;32 but &lt;64 cores (Thanks to Daksh Mamodiya)</li>
+        <li>[Linux] Fix main thread being unintentionally restricted to first 32 cores (Thanks to Daksh Mamodiya)</li>
+    </ul>
+    <b>Improvements</b>
+    <ul>
+        <li>BFF Parsing</li>
+        <ul>
+            <li>Improve bff parsing performance slightly by eliminating various string copies</li>
+            <li>Improve performance of .fdb migration after bff edits</li>
+        </ul>
+        <li>[Windows] Harden work-arounds for Windows anti-virus IO problems (Thanks to Jean-Sébastien Pelletier)</li>
+    </ul>
+</div>
 
 <div class='newsitemheader'>
     v1.20&nbsp;<font color='#bbbbbb'>(26th-Apr-2026)</font>
