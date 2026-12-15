@@ -307,12 +307,12 @@ bool BFFTokenizer::Tokenize( const BFFFile & file, const char * pos, const char 
         // String
         if ( IsStringStart( c ) )
         {
-            AStackString string;
+            AString string;
             if ( GetQuotedString( file, pos, string ) == false )
             {
                 return false; // GetQuotedString will have emitted an error
             }
-            m_Tokens.EmplaceBack( string, file, tokenStart );
+            m_Tokens.EmplaceBack( Move( string ), file, tokenStart );
             continue;
         }
 
@@ -501,6 +501,7 @@ bool BFFTokenizer::HandleIdentifier( const char *& pos, const char * /*end*/, co
     KEYWORD( BFF_KEYWORD_IN, eIn );
     KEYWORD( BFF_KEYWORD_NOT, eNot );
     KEYWORD( BFF_KEYWORD_ONCE, eOnce );
+    KEYWORD( BFF_KEYWORD_OUT, eOut );
     KEYWORD( BFF_KEYWORD_UNDEF, eUndef );
 #undef KEYWORD
 
@@ -871,7 +872,7 @@ bool BFFTokenizer::HandleDirective_IfExpression( const BFFFile & file, BFFTokenR
         IF_NEGATE = 8
     };
     bool ranOnce = false;
-    uint8_t operatorHistory[ BFFParser::kMaxOperatorHistory ];   // Record any expression operators into an array in order to process the operator precedence after we finish parsing the line
+    uint8_t operatorHistory[ BFFParser::kMaxOperatorHistory ] = { 0 }; // Record any expression operators into an array in order to process the operator precedence after we finish parsing the line
     uint32_t numOperators = 0;
 
     while ( !ranOnce || ( ranOnce && ( argsIter->IsOperator( BFFOperator::Type::eAnd ) || argsIter->IsOperator( BFFOperator::Type::eOr ) ) ) )

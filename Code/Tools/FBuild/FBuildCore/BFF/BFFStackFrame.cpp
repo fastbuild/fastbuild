@@ -109,6 +109,27 @@ void BFFStackFrame::DisconnectStackChain()
     frame->m_Variables.Append( v );
 }
 
+//------------------------------------------------------------------------------
+/*static*/ void BFFStackFrame::SetVarArrayOfStrings( const AString & name,
+                                                     const BFFToken & token,
+                                                     Array<AString> && values,
+                                                     BFFStackFrame * frame )
+{
+    frame = frame ? frame : s_StackHead;
+    ASSERT( frame );
+
+    BFFVariable * var = frame->GetVarMutableNoRecurse( name );
+    if ( var )
+    {
+        var->SetValueArrayOfStrings( Move( values ) );
+        return;
+    }
+
+    // variable not found at this level, so create it
+    BFFVariable * v = FNEW( BFFVariable( name, token, Move( values ) ) );
+    frame->m_Variables.Append( v );
+}
+
 // SetVarBool
 //------------------------------------------------------------------------------
 /*static*/ void BFFStackFrame::SetVarBool( const AString & name,
@@ -333,6 +354,30 @@ const BFFVariable * BFFStackFrame::GetLocalVar( const AString & name ) const
 {
     // look at this scope level
     return GetVarNoRecurse( name );
+}
+
+//------------------------------------------------------------------------------
+/*static*/ BFFStackFrame * BFFStackFrame::GetDeclaration( const char * name, BFFStackFrame * frame, const BFFVariable *& variable )
+{
+    AStackString strName( name );
+    return GetDeclaration( strName, frame, variable );
+}
+
+//------------------------------------------------------------------------------
+/*static*/ BFFStackFrame * BFFStackFrame::GetDeclaration( const AString & name, BFFStackFrame * frame, const BFFVariable *& variable )
+{
+    if ( frame == nullptr )
+    {
+        frame = GetCurrent();
+    }
+
+    variable = frame->GetLocalVar( name );
+    if ( variable != nullptr )
+    {
+        return frame;
+    }
+
+    return GetParentDeclaration( name, frame, variable );
 }
 
 // GetParentDeclaration

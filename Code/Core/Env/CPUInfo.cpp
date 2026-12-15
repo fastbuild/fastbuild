@@ -43,10 +43,10 @@ namespace
     public:
         explicit CPUId( int32_t leaf, int32_t subLeaf = 0 );
 
-        int32_t m_EAX;
-        int32_t m_EBX;
-        int32_t m_ECX;
-        int32_t m_EDX;
+        int32_t m_EAX = 0;
+        int32_t m_EBX = 0;
+        int32_t m_ECX = 0;
+        int32_t m_EDX = 0;
     };
 #endif
 
@@ -100,7 +100,7 @@ namespace
         {
             if ( CPU_ISSET( i, &cpuSet ) )
             {
-                mask |= ( 1 << i );
+                mask |= ( 1ULL << i );
             }
         }
     #endif
@@ -117,7 +117,7 @@ namespace
         CPU_ZERO( &cpuSet );
         for ( size_t i = 0; i < 64; ++i )
         {
-            if ( mask & ( 1 << i ) )
+            if ( mask & ( 1ULL << i ) )
             {
                 CPU_SET( i, &cpuSet );
             }
@@ -443,7 +443,10 @@ void CPUInfo::DetermineCoreTypes()
         return;
     }
 
-    #if defined( __WINDOWS__ ) && defined( _M_ARM64 )
+    #if !defined( __WINDOWS__ ) && !defined( __x86_64__ ) && !defined( _M_X64 )
+    // No cpuid on non-x86 Linux (e.g. aarch64): count every core as a performance core
+    m_NumPCores = m_NumCores;
+    #elif defined( __WINDOWS__ ) && defined( _M_ARM64 )
     // Query core efficiency classes via Windows API.
     DWORD bufferSize = 0;
     VERIFY( GetLogicalProcessorInformationEx(

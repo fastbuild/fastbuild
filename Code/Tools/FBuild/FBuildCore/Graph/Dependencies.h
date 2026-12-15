@@ -79,6 +79,7 @@ public:
     void Add( const Dependencies & deps );
     void Add( const Array<Node *> & nodes );
     Dependencies & operator=( const Dependencies & other );
+    Dependencies & operator=( Dependencies && other );
 
     void Save( IOStream & stream ) const;
     void Load( NodeGraph & nodeGraph, uint32_t numDeps, ConstMemoryStream & stream );
@@ -213,8 +214,19 @@ inline void Dependencies::Add( const Dependencies & deps )
 //------------------------------------------------------------------------------
 inline Dependencies & Dependencies::operator=( const Dependencies & other )
 {
+    ASSERT( &other != this ); // Self assignment is not permitted
     Clear();
     Add( other );
+    return *this;
+}
+
+//------------------------------------------------------------------------------
+inline Dependencies & Dependencies::operator=( Dependencies && other )
+{
+    ASSERT( &other != this ); // Self assignment is not permitted
+    Clear();
+    m_DependencyList = other.m_DependencyList;
+    other.m_DependencyList = nullptr;
     return *this;
 }
 

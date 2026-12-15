@@ -377,7 +377,7 @@ bool BFFParser::ParseVariableDeclaration( BFFTokenRange & iter, const AString & 
 
         const int i = rhsToken->GetValueInt();
         iter++; // Consume token
-        int32_t newVal;
+        int32_t newVal = 0;
         if ( concat )
         {
             newVal = var->GetInt() + i;
@@ -566,31 +566,43 @@ bool BFFParser::ParseUserFunctionDeclaration( BFFTokenRange & iter )
     }
 
     // Validate/parse argument declarations (ok to be empty)
-    StackArray<const BFFToken *> arguments;
+    bool hasRef = false;
+    StackArray<BFFUserFunction::Argument> arguments;
     while ( header.IsAtEnd() == false )
     {
         // Get parameter name
+        bool isRef = false;
+        if ( header->IsKeyword( BFFKeyword::Type::eIn ) )
+        {
+            header++; // ignore in keywork
+        }
+        else if ( header->IsKeyword( BFFKeyword::Type::eOut ) )
+        {
+            isRef = true;
+            hasRef = true;
+            header++;
+        }
+
         if ( header->IsVariable() == false )
         {
             Error::Error_1007_ExpectedVariable( header.GetCurrent(), nullptr );
             return false;
         }
-        const BFFToken * newArg = header.GetCurrent();
+        const BFFUserFunction::Argument newArg = { header.GetCurrent(), isRef };
         header++;
 
         // TODO:B Support default values for arguments
 
         // Check arg is not already defined
-        for ( const BFFToken * existingArg : arguments )
+        for ( const BFFUserFunction::Argument & existingArg : arguments )
         {
-            if ( newArg->GetValueString() == existingArg->GetValueString() )
+            if ( newArg.m_Val->GetValueString() == existingArg.m_Val->GetValueString() )
             {
-                Error::Error_1109_FunctionArgumentAlreadyDefined( newArg );
+                Error::Error_1109_FunctionArgumentAlreadyDefined( newArg.m_Val );
                 return false;
             }
         }
 
-        // Store arg
         arguments.Append( newArg );
 
         // Allow optional commas between args
@@ -613,7 +625,7 @@ bool BFFParser::ParseUserFunctionDeclaration( BFFTokenRange & iter )
     }
 
     // Store function
-    FBuild::Get().GetUserFunctions().AddFunction( functionName->GetValueString(), arguments, bodyRange );
+    FBuild::Get().GetUserFunctions().AddFunction( functionName->GetValueString(), arguments, bodyRange, hasRef );
     return true;
 }
 
@@ -669,7 +681,7 @@ bool BFFParser::ParseUserFunctionCall( BFFTokenRange & iter, const BFFUserFuncti
     }
 
     // Check arguments against function signature
-    const Array<const BFFToken *> & expectedArgs = function.GetArgs();
+    const Array<BFFUserFunction::Argument> & expectedArgs = function.GetArgs();
     if ( arguments.GetSize() != expectedArgs.GetSize() )
     {
         Error::Error_1111_FunctionCallArgumentMismatch( functionToken,
@@ -681,13 +693,29 @@ bool BFFParser::ParseUserFunctionCall( BFFTokenRange & iter, const BFFUserFuncti
     // Function call has its own stack frame
     BFFStackFrame frame;
 
+    class ArgsInfo
+    {
+    public:
+        AStackString<64> m_Name;
+        BFFStackFrame * m_SrcFrame = nullptr;
+    };
+
     // Push args into function call stack frame
     const size_t numArgs = arguments.GetSize();
+    Array<ArgsInfo> argumentInfos;
+    argumentInfos.SetSize( numArgs );
     for ( size_t i = 0; i < numArgs; ++i )
     {
-        const BFFToken * expectedArg = expectedArgs[ i ];
-        const AString & argName = expectedArg->GetValueString();
+        const BFFUserFunction::Argument & expectedArg = expectedArgs[ i ];
+        const AString & argName = expectedArg.m_Val->GetValueString();
         const BFFToken * arg = arguments[ i ];
+
+        if ( expectedArg.m_IsRef && !arg->IsVariable() )
+        {
+            Error::Error_1113_FunctionCallExpectedVariableArgument( arg );
+            return false;
+        }
+
         if ( arg->IsString() )
         {
             // unescape and substitute embedded variables
@@ -711,7 +739,7 @@ bool BFFParser::ParseUserFunctionCall( BFFTokenRange & iter, const BFFUserFuncti
             ASSERT( arg->IsVariable() );
 
             // a variable, possibly with substitutions
-            AStackString srcVarName;
+            AString & srcVarName = argumentInfos[ i ].m_Name;
             bool srcParentScope;
             if ( ParseVariableName( arg, srcVarName, srcParentScope ) == false )
             {
@@ -727,7 +755,8 @@ bool BFFParser::ParseUserFunctionCall( BFFTokenRange & iter, const BFFUserFuncti
             }
 
             // get the variable
-            const BFFVariable * varSrc = srcFrame ? srcFrame->GetVariableRecurse( srcVarName ) : nullptr;
+            const BFFVariable * varSrc = nullptr;
+            argumentInfos[ i ].m_SrcFrame = srcFrame ? BFFStackFrame::GetDeclaration( srcVarName, srcFrame, varSrc ) : nullptr;
             if ( varSrc == nullptr )
             {
                 Error::Error_1009_UnknownVariable( arg, nullptr, srcVarName );
@@ -748,6 +777,21 @@ bool BFFParser::ParseUserFunctionCall( BFFTokenRange & iter, const BFFUserFuncti
     if ( Parse( functionImplementation ) == false )
     {
         return false; // Parse will have emitted an error
+    }
+
+    if ( function.HasReferences() )
+    {
+        for ( size_t i = 0; i < numArgs; ++i )
+        {
+            const BFFUserFunction::Argument & expectedArg = expectedArgs[ i ];
+            if ( expectedArg.m_IsRef )
+            {
+                const BFFToken * arg = arguments[ i ];
+                const ArgsInfo & argInfo = argumentInfos[ i ];
+                const BFFVariable * functionVar = BFFStackFrame::GetVar( expectedArg.m_Val->GetValueString(), &frame );
+                BFFStackFrame::SetVar( functionVar, *arg, argInfo.m_Name, argInfo.m_SrcFrame );
+            }
+        }
     }
 
     return true;
@@ -865,7 +909,7 @@ bool BFFParser::StoreVariableString( const AString & name,
         else if ( var->IsArrayOfStrings() || dstIsEmpty )
         {
             // OK - can concat String to ArrayOfStrings or to empty array
-            StackArray<AString> finalValues;
+            Array<AString> finalValues; // Will be moved
             finalValues.SetCapacity( var->GetArrayOfStrings().GetSize() + 1 );
             if ( opToken->IsOperator( BFFOperator::Type::ePlus ) )
             {
@@ -886,7 +930,7 @@ bool BFFParser::StoreVariableString( const AString & name,
                 }
             }
 
-            BFFStackFrame::SetVarArrayOfStrings( name, *opToken, finalValues, frame );
+            BFFStackFrame::SetVarArrayOfStrings( name, *opToken, Move( finalValues ), frame );
             return true;
         }
         else
@@ -907,9 +951,9 @@ bool BFFParser::StoreVariableString( const AString & name,
         else if ( var->IsArrayOfStrings() || dstIsEmpty )
         {
             // OK - store new string as the single element of array
-            StackArray<AString> values;
+            Array<AString> values;
             values.Append( value );
-            BFFStackFrame::SetVarArrayOfStrings( name, *opToken, values, frame );
+            BFFStackFrame::SetVarArrayOfStrings( name, *opToken, Move( values ), frame );
             return true;
         }
         else
@@ -1167,7 +1211,7 @@ bool BFFParser::StoreVariableArray( const AString & name,
     {
         ASSERT( varType == BFFVariable::VAR_ARRAY_OF_STRINGS );
         // strings
-        BFFStackFrame::SetVarArrayOfStrings( name, *opToken, values, frame );
+        BFFStackFrame::SetVarArrayOfStrings( name, *opToken, Move( values ), frame );
     }
 
     return true;
@@ -1304,7 +1348,7 @@ bool BFFParser::StoreVariableToVariable( const AString & dstName, const BFFToken
 
     // if dst exists, types must match
     const BFFVariable::VarType srcType = varSrc->GetType();
-    BFFVariable::VarType dstType;
+    BFFVariable::VarType dstType = srcType;
     if ( varDst )
     {
         dstType = varDst->GetType();
@@ -1312,7 +1356,6 @@ bool BFFParser::StoreVariableToVariable( const AString & dstName, const BFFToken
     else
     {
         ASSERT( concat == false );
-        dstType = srcType;
     }
 
     // handle supported types
@@ -1332,7 +1375,7 @@ bool BFFParser::StoreVariableToVariable( const AString & dstName, const BFFToken
         if ( ( dstType == BFFVariable::VAR_ARRAY_OF_STRINGS || dstIsEmpty ) &&
              ( srcType == BFFVariable::VAR_STRING ) )
         {
-            StackArray<AString> values;
+            Array<AString> values; // Will be moved
             values.SetCapacity( varDst->GetArrayOfStrings().GetSize() + 1 );
             if ( concat )
             {
@@ -1360,7 +1403,7 @@ bool BFFParser::StoreVariableToVariable( const AString & dstName, const BFFToken
                 values.Append( varSrc->GetString() );
             }
 
-            BFFStackFrame::SetVarArrayOfStrings( dstName, varSrc->GetToken(), values, dstFrame );
+            BFFStackFrame::SetVarArrayOfStrings( dstName, varSrc->GetToken(), Move( values ), dstFrame );
             return true;
         }
 
@@ -1464,11 +1507,11 @@ bool BFFParser::StoreVariableToVariable( const AString & dstName, const BFFToken
             if ( concat )
             {
                 const unsigned int num = (unsigned int)( varSrc->GetArrayOfStrings().GetSize() + varDst->GetArrayOfStrings().GetSize() );
-                StackArray<AString> values;
+                Array<AString> values; // Will be moved
                 values.SetCapacity( num );
                 values.Append( varDst->GetArrayOfStrings() );
                 values.Append( varSrc->GetArrayOfStrings() );
-                BFFStackFrame::SetVarArrayOfStrings( dstName, varSrc->GetToken(), values, dstFrame );
+                BFFStackFrame::SetVarArrayOfStrings( dstName, varSrc->GetToken(), Move( values ), dstFrame );
             }
             else
             {
@@ -1497,7 +1540,7 @@ bool BFFParser::StoreVariableToVariable( const AString & dstName, const BFFToken
 
         if ( srcType == BFFVariable::VAR_INT )
         {
-            int32_t newVal;
+            int32_t newVal = 0;
             if ( concat )
             {
                 newVal = varDst->GetInt() + varSrc->GetInt();
