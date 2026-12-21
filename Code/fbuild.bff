@@ -681,13 +681,16 @@ Alias( 'All+Tests' )
             ^SolutionConfigs        + .SolutionConfig
 
             // For each Windows x64 config add a Windows Subsystem for Linux (WSL) equivalent
-            .WSLConfig =
-            [
-                Using( .SolutionConfig )
-                .SolutionPlatform   = 'ClangLinux'
-                .Config             = '$SolutionPlatform$-$SolutionConfig$'
-            ]
-            ^SolutionConfigs        + .WSLConfig
+            If ( .Platform == 'x64' )
+            {
+                .WSLConfig =
+                [
+                    Using( .SolutionConfig )
+                    .SolutionPlatform   = 'ClangLinux'
+                    .Config             = '$SolutionPlatform$-$SolutionConfig$'
+                ]
+                ^SolutionConfigs        + .WSLConfig
+            }
         }
 
         .SolutionVisualStudioVersion = '$VS_SolutionVersion$'

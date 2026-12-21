@@ -136,6 +136,26 @@ SLNNode::SLNNode()
     // sort project configs by config and by platform (like Visual Studio)
     m_SolutionConfigs.Sort();
 
+    // Check for duplicate configs (writing those would create invalid sln files)
+    {
+        const SolutionConfig * prevConfig = nullptr;
+        for ( SolutionConfig & config : m_SolutionConfigs )
+        {
+            if ( prevConfig &&
+                 ( config.m_SolutionConfig == prevConfig->m_SolutionConfig ) &&
+                 ( config.m_SolutionPlatform == prevConfig->m_SolutionPlatform ) )
+            {
+                Error::Error_1100_AlreadyDefined( iter,
+                                                  function,
+                                                  AStackString().Format( "%s|%s",
+                                                                         config.m_Platform.Get(),
+                                                                         config.m_Config.Get() ) );
+                return false;
+            }
+            prevConfig = &config;
+        }
+    }
+
     // Canonicalize SolutionFolder paths
     for ( SolutionFolder & solutionFolder : m_SolutionFolders )
     {
