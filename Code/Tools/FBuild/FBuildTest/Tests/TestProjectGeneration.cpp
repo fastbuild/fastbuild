@@ -1362,6 +1362,18 @@ TEST_CASE( TestProjectGeneration, Solution_Items )
 }
 
 //------------------------------------------------------------------------------
+TEST_CASE( TestProjectGeneration, Solution_DetectDuplicateConfigs )
+{
+    TEST_PARSE_FAIL( "VSSolution()\n"
+                     "{\n"
+                     "    .Config = [ .Config = 'Debug' .Platform = 'x64' ]\n"
+                     "    .SolutionConfigs = { .Config, .Config }\n"
+                     "    .SolutionOutput = 'out/test.sln'\n"
+                     "}",
+                     "Error #1100" );
+}
+
+//------------------------------------------------------------------------------
 TEST_CASE( TestProjectGeneration, VSExternalProj_ExternalProject )
 {
     AStackString solution( "../tmp/Test/ProjectGeneration/Solution_ExternalProject/External.sln" );
